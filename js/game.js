@@ -5,7 +5,7 @@ import { calculateElo, ELO_CONFIG } from "./rating.js";
 // 游戏参数
 // ========================================
 
-export const GAME_CONFIG = { EXPLORATION_TARGET: 3, REFINEMENT_TARGET: 4, REFINEMENT_POOL_SIZE: 8 };
+export const GAME_CONFIG = { EXPLORATION_TARGET: 3, REFINEMENT_TARGET: 5, REFINEMENT_POOL_SIZE: 12 };
 
 // ========================================
 // 创建游戏

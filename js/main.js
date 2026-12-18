@@ -46,6 +46,30 @@ function showMessage(message) {
   return createElement("p", "status-message", message);
 }
 
+function formatRating(value) {
+  return Number(value).toFixed(2);
+}
+
+function formatRatingChange(value) {
+  const formatted = Number(value).toFixed(2);
+
+  if (value > 0) {
+    return `+${formatted}`;
+  }
+
+  return formatted;
+}
+
+function getCharacterName(characterStats, id) {
+  const character = characterStats.find((item) => item.ID === id);
+
+  return character ? character.Firstname : `Unknown (${id})`;
+}
+
+function getCharacterByID(characterStats, id) {
+  return characterStats.find((item) => item.ID === id) || null;
+}
+
 // ========================================
 // 预计游戏场数
 // ========================================
@@ -215,7 +239,6 @@ function renderCurrentMatch() {
 
   progressHeader.appendChild(createElement("p", "game-round", `第 ${progress.round} 轮`));
 
-  // 视觉进度条，不显示局数或百分比
   const progressTrack = createElement("div", "progress-track");
 
   const progressBar = createElement("div", "progress-bar");
@@ -239,7 +262,6 @@ function renderCurrentMatch() {
   const characterArea = createElement("div", "character-comparison");
 
   characterArea.appendChild(createCharacterButton(characterA, "A"));
-
   characterArea.appendChild(createCharacterButton(characterB, "B"));
 
   section.appendChild(characterArea);
@@ -247,28 +269,19 @@ function renderCurrentMatch() {
   // 其他操作
   const actionArea = createElement("div", "game-actions");
 
-  // 双双无感
   const indifferentGroup = createElement("div", "game-action-group");
 
   indifferentGroup.appendChild(createButton("无感", "indifferent-button", () => handleChoice("both")));
 
-  const indifferentDescription = createElement("p", "game-action-description");
-  indifferentDescription.textContent = "两名角色同时退出本局游戏。";
+  indifferentGroup.appendChild(createElement("p", "game-action-description", "两名角色同时退出本局游戏。"));
 
-  indifferentGroup.appendChild(indifferentDescription);
-
-  // 跳过
   const skipGroup = createElement("div", "game-action-group");
 
   skipGroup.appendChild(createButton("跳过", "skip-button", () => handleChoice("skip")));
 
-  const skipDescription = createElement("p", "game-action-description");
-  skipDescription.textContent = "仅跳过当前组合，两名角色仍会参与之后的游戏。";
+  skipGroup.appendChild(createElement("p", "game-action-description", "仅跳过当前组合，两名角色仍会参与之后的游戏。"));
 
-  skipGroup.appendChild(skipDescription);
-
-  actionArea.appendChild(indifferentGroup);
-  actionArea.appendChild(skipGroup);
+  actionArea.append(indifferentGroup, skipGroup);
 
   section.appendChild(actionArea);
 
@@ -296,7 +309,9 @@ function createCharacterButton(character, choice) {
 
   button.append(image, name);
 
-  button.addEventListener("click", () => handleChoice(choice));
+  button.addEventListener("click", () => {
+    handleChoice(choice);
+  });
 
   return button;
 }
@@ -373,7 +388,6 @@ function createChampionCard(character) {
 
   const { wrapper, image } = createRankingImage(imageSrc, character.Name, "1", "champion-image-wrap");
 
-  // 专用图片加载失败时，回退至普通头像
   image.addEventListener("error", () => {
     if (image.dataset.fallback === "true") {
       return;
@@ -408,6 +422,580 @@ function createRankingCard(character) {
 }
 
 // ========================================
+// 分析报告：游戏概况
+// ========================================
+
+function createOverviewSection(result) {
+  const statistics = result.statistics;
+
+  const section = createElement("section", "analysis-section");
+
+  section.appendChild(createElement("h3", "analysis-section-title", "GAME OVERVIEW"));
+
+  const grid = createElement("div", "analysis-overview-grid");
+
+  const items = [
+    ["角色总数", statistics.totalCharacters],
+    ["进入排名", statistics.rankedCharacters],
+    ["退出排名", statistics.excludedCharacters],
+    ["总轮次", statistics.totalRounds],
+    ["有效比较", statistics.completedMatches],
+    ["双双无感", statistics.indifferentMatches],
+    ["跳过", statistics.skippedMatches],
+  ];
+
+  for (const [label, value] of items) {
+    const card = createElement("div", "analysis-overview-card");
+
+    card.appendChild(createElement("span", "analysis-overview-value", String(value)));
+
+    card.appendChild(createElement("span", "analysis-overview-label", label));
+
+    grid.appendChild(card);
+  }
+
+  section.appendChild(grid);
+
+  return section;
+}
+
+// ========================================
+// 分析报告：角色表现统计
+// ========================================
+
+function createPerformanceSection(result) {
+  const section = createElement("section", "analysis-section");
+
+  section.appendChild(createElement("h3", "analysis-section-title", "FINAL PERFORMANCE"));
+
+  section.appendChild(createElement("p", "analysis-description", "以下数据包含全部角色，包括因双双无感而退出排名的角色。排名仅适用于最终保留在排名中的角色。"));
+
+  // 使用最终排名确定角色名次
+  const ranking = Array.isArray(result.ranking) ? result.ranking : [];
+
+  const rankByID = new Map(ranking.map((character, index) => [character.ID, character.rank ?? index + 1]));
+
+  // 已排名角色按实际名次排列，退出角色排在末尾
+  const sortedCharacters = [...result.characterStats].sort((a, b) => {
+    const rankA = a.excluded ? undefined : rankByID.get(a.ID);
+
+    const rankB = b.excluded ? undefined : rankByID.get(b.ID);
+
+    if (rankA !== undefined && rankB !== undefined) {
+      return rankA - rankB;
+    }
+
+    if (rankA !== undefined) return -1;
+    if (rankB !== undefined) return 1;
+
+    return b.rating - a.rating || b.wins - a.wins || a.ID - b.ID;
+  });
+
+  const tableWrap = createElement("div", "analysis-table-wrap");
+
+  const table = createElement("table", "analysis-table performance-table");
+
+  const thead = createElement("thead");
+  const headerRow = createElement("tr");
+
+  const headers = ["排名", "角色", "最终 Elo", "胜场", "负场", "有效比较", "跳过", "双双无感", "状态"];
+
+  for (const header of headers) {
+    headerRow.appendChild(createElement("th", "", header));
+  }
+
+  thead.appendChild(headerRow);
+
+  const tbody = createElement("tbody");
+
+  for (const character of sortedCharacters) {
+    const row = createElement("tr");
+
+    const rank = character.excluded ? "—" : (rankByID.get(character.ID) ?? "—");
+
+    const rankCell = createElement("td", `performance-rank ${rank === "—" ? "performance-rank-unranked" : ""}`.trim(), String(rank));
+
+    const values = [character.Firstname, formatRating(character.rating), character.wins, character.losses, character.comparisons, countCharacterOperations(result.history, character.ID, "skip"), countCharacterOperations(result.history, character.ID, "both"), character.excluded ? "已退出" : "已排名"];
+
+    row.appendChild(rankCell);
+
+    for (const value of values) {
+      row.appendChild(createElement("td", "", String(value)));
+    }
+
+    if (character.excluded) {
+      row.classList.add("excluded-character-row");
+    }
+
+    tbody.appendChild(row);
+  }
+
+  table.append(thead, tbody);
+  tableWrap.appendChild(table);
+
+  section.appendChild(tableWrap);
+
+  return section;
+}
+
+// ========================================
+// 分析报告：统计角色特殊操作次数
+// ========================================
+
+function countCharacterOperations(history, characterID, resultType) {
+  return history.filter((record) => record.result === resultType && (record.characterA === characterID || record.characterB === characterID)).length;
+}
+
+// ========================================
+// 分析报告：Elo 变化数据
+// ========================================
+
+function getCharacterRatingTimeline(result, characterID) {
+  let currentRating = 1000;
+
+  const timeline = [{ round: 0, rating: currentRating, participated: false, opponentID: null, result: null, ratingChange: 0 }];
+
+  for (const record of result.history) {
+    let participated = false;
+    let opponentID = null;
+    let ratingChange = 0;
+
+    if (record.characterA === characterID) {
+      currentRating = record.ratingAfter.A;
+      opponentID = record.characterB;
+      ratingChange = record.ratingChange.A;
+      participated = true;
+    } else if (record.characterB === characterID) {
+      currentRating = record.ratingAfter.B;
+      opponentID = record.characterA;
+      ratingChange = record.ratingChange.B;
+      participated = true;
+    }
+
+    timeline.push({ round: record.round, rating: currentRating, participated, opponentID, result: participated ? record.result : null, ratingChange });
+  }
+
+  return timeline;
+}
+
+// ========================================
+// 分析报告：创建 SVG 图表
+// ========================================
+
+function createEloChart(timeline, characterStats) {
+  const svgNS = "http://www.w3.org/2000/svg";
+
+  const svg = document.createElementNS(svgNS, "svg");
+
+  svg.setAttribute("viewBox", "0 0 640 300");
+  svg.setAttribute("role", "img");
+  svg.setAttribute("aria-label", "角色 Elo 积分变化趋势");
+
+  svg.classList.add("elo-chart");
+
+  const width = 640;
+  const height = 300;
+
+  const padding = { top: 24, right: 30, bottom: 48, left: 68 };
+
+  const plotWidth = width - padding.left - padding.right;
+  const plotHeight = height - padding.top - padding.bottom;
+
+  const ratings = timeline.map((point) => point.rating);
+
+  const minRating = Math.min(1000, ...ratings);
+  const maxRating = Math.max(1000, ...ratings);
+
+  const range = Math.max(32, maxRating - minRating);
+
+  const yMin = minRating - range * 0.15;
+  const yMax = maxRating + range * 0.15;
+
+  const x = (index) => {
+    if (timeline.length <= 1) {
+      return padding.left;
+    }
+
+    return padding.left + (index / (timeline.length - 1)) * plotWidth;
+  };
+
+  const y = (rating) => {
+    return padding.top + ((yMax - rating) / (yMax - yMin)) * plotHeight;
+  };
+
+  function addSvgElement(tag, attributes = {}, text = "") {
+    const element = document.createElementNS(svgNS, tag);
+
+    for (const [key, value] of Object.entries(attributes)) {
+      element.setAttribute(key, String(value));
+    }
+
+    if (text !== "") {
+      element.textContent = text;
+    }
+
+    svg.appendChild(element);
+
+    return element;
+  }
+
+  // Y 轴刻度
+  const tickCount = 5;
+
+  for (let i = 0; i <= tickCount; i++) {
+    const rating = yMin + ((yMax - yMin) / tickCount) * i;
+
+    const positionY = y(rating);
+
+    addSvgElement("line", { x1: padding.left, y1: positionY, x2: width - padding.right, y2: positionY, class: "elo-grid-line" });
+
+    addSvgElement("text", { x: padding.left - 10, y: positionY + 4, "text-anchor": "end", class: "elo-axis-label" }, String(Math.round(rating)));
+  }
+
+  // 初始 1000 分参考线
+  addSvgElement("line", { x1: padding.left, y1: y(1000), x2: width - padding.right, y2: y(1000), class: "elo-baseline" });
+
+  // X 轴
+  addSvgElement("line", { x1: padding.left, y1: height - padding.bottom, x2: width - padding.right, y2: height - padding.bottom, class: "elo-axis-line" });
+
+  // Y 轴
+  addSvgElement("line", { x1: padding.left, y1: padding.top, x2: padding.left, y2: height - padding.bottom, class: "elo-axis-line" });
+
+  // X 轴标签
+  const xLabelIndices = new Set([0, Math.floor((timeline.length - 1) / 2), timeline.length - 1]);
+
+  for (const index of xLabelIndices) {
+    const point = timeline[index];
+
+    if (!point) continue;
+
+    addSvgElement("text", { x: x(index), y: height - padding.bottom + 22, "text-anchor": "middle", class: "elo-axis-label" }, String(point.round));
+  }
+
+  // 轴标题
+  addSvgElement("text", { x: 18, y: height / 2, transform: `rotate(-90 18 ${height / 2})`, "text-anchor": "middle", class: "elo-axis-title" }, "Elo");
+
+  addSvgElement("text", { x: padding.left + plotWidth / 2, y: height - 8, "text-anchor": "middle", class: "elo-axis-title" }, "Round");
+
+  // 数据折线
+  const points = timeline.map((point, index) => `${x(index)},${y(point.rating)}`).join(" ");
+
+  addSvgElement("polyline", { points, class: "elo-data-line" });
+
+  // 统计所选角色实际参与的对局
+  const opponentPoints = timeline.map((point, index) => ({ ...point, index })).filter((point) => point.participated);
+
+  // 对手标签数量较多时，减少常驻文字，避免互相遮挡
+  const labelInterval = Math.max(1, Math.ceil(opponentPoints.length / 10));
+
+  const opponentLabelIndices = new Set();
+
+  opponentPoints.forEach((point, index) => {
+    if (index % labelInterval === 0 || index === opponentPoints.length - 1) {
+      opponentLabelIndices.add(point.index);
+    }
+  });
+
+  // 普通数据点
+  timeline.forEach((point, index) => {
+    const circle = addSvgElement("circle", { cx: x(index), cy: y(point.rating), r: timeline.length <= 30 ? 3.5 : 2, class: "elo-data-point" });
+
+    const title = document.createElementNS(svgNS, "title");
+
+    title.textContent = `第 ${point.round} 轮：${formatRating(point.rating)}`;
+
+    circle.appendChild(title);
+  });
+
+  // 对局标记：显示该轮对手和操作结果
+  opponentPoints.forEach((point) => {
+    const opponent = getCharacterByID(characterStats, point.opponentID);
+
+    const opponentName = opponent ? opponent.Firstname : `Unknown (${point.opponentID})`;
+
+    const marker = addSvgElement("circle", { cx: x(point.index), cy: y(point.rating), r: 5, class: "elo-opponent-marker", tabindex: 0, role: "img", "aria-label": `第 ${point.round} 轮，对手：${opponentName}` });
+
+    const title = document.createElementNS(svgNS, "title");
+
+    title.textContent = [`第 ${point.round} 轮`, `对手：${opponentName}`, `操作：${getResultLabel(point.result)}`, `积分变化：${formatRatingChange(point.ratingChange)}`, `结算 Elo：${formatRating(point.rating)}`].join(" | ");
+
+    marker.appendChild(title);
+
+    // 对局数量较少时直接显示对手姓名
+    if (opponentLabelIndices.has(point.index)) {
+      const labelY = y(point.rating) > padding.top + 18 ? y(point.rating) - 11 : y(point.rating) + 19;
+
+      addSvgElement("text", { x: x(point.index), y: labelY, class: "elo-opponent-label" }, opponentName);
+    }
+  });
+
+  return svg;
+}
+
+// ========================================
+// 分析报告：Elo 变化趋势
+// ========================================
+
+function createEloSection(result, selection, onSelectionChange) {
+  const section = createElement("section", "analysis-section");
+
+  section.appendChild(createElement("h3", "analysis-section-title", "ELO PROGRESSION"));
+
+  section.appendChild(createElement("p", "analysis-description", "选择角色查看其从初始 1000 分开始的积分变化。图表标记点代表该角色参与的对局，悬停可查看对手。"));
+
+  const controls = createElement("div", "analysis-chart-controls");
+
+  const label = createElement("label", "", "选择角色");
+
+  const select = createElement("select", "analysis-character-select");
+
+  select.setAttribute("aria-label", "选择要查看 Elo 变化的角色");
+
+  const sortedCharacters = [...result.characterStats].sort((a, b) => b.rating - a.rating || b.wins - a.wins || a.ID - b.ID);
+
+  for (const character of sortedCharacters) {
+    const option = createElement("option", "", character.Firstname);
+
+    option.value = String(character.ID);
+
+    select.appendChild(option);
+  }
+
+  label.appendChild(select);
+  controls.appendChild(label);
+
+  const currentRating = createElement("p", "analysis-current-rating");
+
+  const chartWrap = createElement("div", "analysis-chart-wrap");
+
+  function updateChart() {
+    const characterID = Number(select.value);
+
+    const character = getCharacterByID(result.characterStats, characterID);
+
+    if (!character) return;
+
+    selection.characterID = characterID;
+
+    const timeline = getCharacterRatingTimeline(result, characterID);
+
+    chartWrap.replaceChildren(createEloChart(timeline, result.characterStats));
+
+    currentRating.textContent = `最终 Elo：${formatRating(character.rating)}`;
+
+    // 同步更新轮次详情中的高亮
+    onSelectionChange();
+  }
+
+  select.addEventListener("change", updateChart);
+
+  section.append(controls, currentRating, chartWrap);
+
+  // 初始化当前选择
+  if (sortedCharacters.length > 0) {
+    select.value = String(sortedCharacters[0].ID);
+    selection.characterID = Number(select.value);
+  }
+
+  updateChart();
+
+  return section;
+}
+
+// ========================================
+// 分析报告：操作类型标签
+// ========================================
+
+function getResultLabel(result) {
+  const labels = { A: "A 胜", B: "B 胜", both: "双双无感", skip: "跳过" };
+
+  return labels[result] || "未知";
+}
+
+function getPhaseLabel(phase) {
+  const labels = { exploration: "探索阶段", refinement: "精细比较" };
+
+  return labels[phase] || phase;
+}
+
+// ========================================
+// 分析报告：逐轮记录
+// ========================================
+
+function createMatchHistorySection(result, selection) {
+  const section = createElement("section", "analysis-section");
+
+  section.appendChild(createElement("h3", "analysis-section-title", "MATCH HISTORY"));
+
+  section.appendChild(createElement("p", "analysis-description", "按轮次记录每次角色比较及对应的 Elo 变化。当前选中角色参与的对局会高亮显示。"));
+
+  const controls = createElement("div", "analysis-history-controls");
+
+  const filterLabel = createElement("label", "", "操作筛选");
+
+  const filter = createElement("select", "analysis-history-filter");
+
+  filter.setAttribute("aria-label", "筛选逐轮记录的操作类型");
+
+  const filterOptions = [
+    ["all", "全部操作"],
+    ["A", "选择 A"],
+    ["B", "选择 B"],
+    ["both", "双双无感"],
+    ["skip", "跳过"],
+  ];
+
+  for (const [value, labelText] of filterOptions) {
+    const option = createElement("option", "", labelText);
+
+    option.value = value;
+
+    filter.appendChild(option);
+  }
+
+  filterLabel.appendChild(filter);
+  controls.appendChild(filterLabel);
+
+  const countText = createElement("p", "analysis-history-count");
+
+  const tableWrap = createElement("div", "analysis-table-wrap");
+
+  const table = createElement("table", "analysis-table history-table");
+
+  const thead = createElement("thead");
+  const headerRow = createElement("tr");
+
+  const headers = ["轮次", "阶段", "对局双方", "结果", "Elo 变化（绝对值）", "结算 Elo"];
+
+  for (const header of headers) {
+    headerRow.appendChild(createElement("th", "", header));
+  }
+
+  thead.appendChild(headerRow);
+
+  const tbody = createElement("tbody");
+
+  table.append(thead, tbody);
+  tableWrap.appendChild(table);
+
+  function renderRows() {
+    tbody.replaceChildren();
+
+    const selectedFilter = filter.value;
+
+    const filteredHistory = result.history.filter((record) => selectedFilter === "all" || record.result === selectedFilter);
+
+    countText.textContent = `显示 ${filteredHistory.length} / ${result.history.length} 轮`;
+
+    if (filteredHistory.length === 0) {
+      const row = createElement("tr");
+
+      const cell = createElement("td", "analysis-empty-cell", "没有符合条件的记录。");
+
+      cell.colSpan = headers.length;
+
+      row.appendChild(cell);
+      tbody.appendChild(row);
+
+      return;
+    }
+
+    for (const record of filteredHistory) {
+      const row = createElement("tr");
+
+      const nameA = getCharacterName(result.characterStats, record.characterA);
+
+      const nameB = getCharacterName(result.characterStats, record.characterB);
+
+      // 双方对局信息合并为一列
+      const matchup = `A: ${nameA} / B: ${nameB}`;
+
+      // Elo 为零和变化，双方变化绝对值相同
+      const changeA = Math.abs(Number(record.ratingChange.A));
+
+      const changeB = Math.abs(Number(record.ratingChange.B));
+
+      const absoluteChange = Math.max(changeA, changeB);
+
+      // 结算分数合并为一列
+      const settledRating = `A: ${formatRating(record.ratingAfter.A)} / ` + `B: ${formatRating(record.ratingAfter.B)}`;
+
+      const values = [record.round, getPhaseLabel(record.phase), matchup, getResultLabel(record.result), formatRating(absoluteChange), settledRating];
+
+      for (const value of values) {
+        row.appendChild(createElement("td", "", String(value)));
+      }
+
+      row.classList.add(`history-result-${record.result}`);
+
+      // 高亮当前图表所选角色参与的对局
+      const selectedCharacterID = selection.characterID;
+
+      const isSelectedCharacterMatch = selectedCharacterID !== null && (record.characterA === selectedCharacterID || record.characterB === selectedCharacterID);
+
+      if (isSelectedCharacterMatch) {
+        row.classList.add("is-selected-character-match");
+      }
+
+      tbody.appendChild(row);
+    }
+  }
+
+  filter.addEventListener("change", renderRows);
+
+  renderRows();
+
+  section.append(controls, countText, tableWrap);
+
+  return { section, refreshRows: renderRows };
+}
+
+// ========================================
+// 分析报告：整体创建
+// ========================================
+
+function createAnalysisReport(result) {
+  const section = createElement("section", "analysis-report");
+
+  const details = createElement("details");
+
+  details.className = "analysis-details";
+
+  const summary = createElement("summary");
+
+  summary.appendChild(createElement("span", "analysis-title", "GAME ANALYSIS"));
+
+  summary.appendChild(createElement("span", "analysis-toggle-label", "展开 / 收起"));
+
+  details.appendChild(summary);
+
+  const body = createElement("div", "analysis-report-body");
+
+  // 图表与轮次详情共享当前选中角色
+  const selection = { characterID: null };
+
+  let refreshHistory = () => {};
+
+  body.appendChild(createOverviewSection(result));
+
+  body.appendChild(createPerformanceSection(result));
+
+  body.appendChild(createEloSection(result, selection, () => refreshHistory()));
+
+  const historySection = createMatchHistorySection(result, selection);
+
+  refreshHistory = historySection.refreshRows;
+
+  body.appendChild(historySection.section);
+
+  details.appendChild(body);
+
+  section.appendChild(details);
+
+  return section;
+}
+
+// ========================================
 // 最终排名页面
 // ========================================
 
@@ -429,7 +1017,10 @@ function renderResults(result, saveError = "") {
     return;
   }
 
+  // ====================================
   // 可导出区域
+  // ====================================
+
   const shareArea = createElement("div", "result-share-area");
 
   const heading = createElement("div", "result-heading");
@@ -444,12 +1035,10 @@ function renderResults(result, saveError = "") {
 
   const rankingLayout = createElement("div", "ranking-layout");
 
-  // 第一名
   if (ranking.length > 0) {
     rankingLayout.appendChild(createChampionCard(ranking[0]));
   }
 
-  // 第二至第十名
   const rankingGrid = createElement("div", "ranking-list");
 
   for (const character of ranking.slice(1)) {
@@ -460,7 +1049,7 @@ function renderResults(result, saveError = "") {
   shareArea.appendChild(rankingLayout);
 
   // ====================================
-  // 精简统计：角色总数、总轮次
+  // 精简统计
   // ====================================
 
   const statistics = result.statistics;
@@ -480,7 +1069,10 @@ function renderResults(result, saveError = "") {
 
   shareArea.appendChild(statisticsArea);
 
+  // ====================================
   // 完成日期
+  // ====================================
+
   if (result.savedAt) {
     const savedDate = new Date(result.savedAt);
 
@@ -491,7 +1083,19 @@ function renderResults(result, saveError = "") {
 
   section.appendChild(shareArea);
 
+  // ====================================
+  // 完整分析报告
+  // 不包含在 PNG 导出区域内
+  // ====================================
+
+  if (Array.isArray(result.characterStats) && Array.isArray(result.history)) {
+    section.appendChild(createAnalysisReport(result));
+  }
+
+  // ====================================
   // 页面操作按钮
+  // ====================================
+
   const actions = createElement("div", "result-actions");
 
   const exportStatus = createElement("p", "export-status");
@@ -535,6 +1139,7 @@ async function waitForImage(image) {
   if (!image.complete) {
     await new Promise((resolve) => {
       image.addEventListener("load", resolve, { once: true });
+
       image.addEventListener("error", resolve, { once: true });
     });
   }
@@ -549,17 +1154,14 @@ async function waitForImage(image) {
 }
 
 async function exportResultImage(target) {
-  // 等待字体加载
   if (document.fonts && document.fonts.ready) {
     await document.fonts.ready;
   }
 
-  // 确认导出区域内所有图片均已加载
   const images = Array.from(target.querySelectorAll("img"));
 
   await Promise.all(images.map(waitForImage));
 
-  // 加载图片导出库
   const { toPng } = await import("https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/+esm");
 
   const dataUrl = await toPng(target, { pixelRatio: 2, cacheBust: true, backgroundColor: "#171820" });

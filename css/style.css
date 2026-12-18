@@ -1036,3 +1036,593 @@ button:disabled {
     max-width: 620px;
   }
 }
+
+/* ========================================
+   14. 游戏分析报告
+======================================== */
+
+/* 报告整体容器 */
+.analysis-report {
+  width: 100%;
+  margin-top: 18px;
+  text-align: left;
+}
+
+/* 折叠面板 */
+.analysis-details {
+  overflow: hidden;
+
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-large);
+
+  background: var(--color-panel);
+  box-shadow: var(--shadow-panel);
+}
+
+/* 报告标题栏 */
+.analysis-details > summary {
+  position: relative;
+
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+
+  min-height: 62px;
+  padding: 16px 22px;
+
+  color: var(--color-gold);
+  font-family: var(--font-heading);
+  font-size: 14px;
+  letter-spacing: 0.16em;
+
+  cursor: pointer;
+  list-style: none;
+
+  transition: background var(--transition-fast);
+}
+
+.analysis-details > summary::-webkit-details-marker {
+  display: none;
+}
+
+.analysis-details > summary::after {
+  content: "+";
+
+  display: flex;
+  justify-content: center;
+  align-items: center;
+
+  width: 24px;
+  height: 24px;
+
+  border: 1px solid var(--color-border-light);
+  border-radius: 50%;
+
+  color: var(--color-accent);
+  font-family: var(--font-main);
+  font-size: 17px;
+  font-weight: 300;
+  line-height: 1;
+
+  transition:
+    transform var(--transition-fast),
+    background var(--transition-fast);
+}
+
+.analysis-details[open] > summary::after {
+  content: "−";
+  background: var(--color-panel-light);
+}
+
+.analysis-details > summary:hover {
+  background: var(--color-panel-light);
+}
+
+.analysis-details > summary:focus-visible {
+  outline: 2px solid var(--color-accent-light);
+  outline-offset: -3px;
+}
+
+/* 报告正文 */
+.analysis-report-body {
+  padding: 0 22px 24px;
+  border-top: 1px solid var(--color-border);
+}
+
+/* ========================================
+   分析报告通用区块
+======================================== */
+
+.analysis-section {
+  padding: 24px 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.analysis-section:last-child {
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.analysis-section-title {
+  margin: 0 0 16px;
+
+  color: var(--color-accent-light);
+  font-family: var(--font-heading);
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: 0.13em;
+}
+
+.analysis-description {
+  margin: -8px 0 16px;
+
+  color: var(--color-text-muted);
+  font-size: 11px;
+  line-height: 1.7;
+}
+
+/* ========================================
+   GAME OVERVIEW
+======================================== */
+
+.analysis-overview-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.analysis-overview-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+
+  min-width: 0;
+  min-height: 82px;
+  padding: 12px 8px;
+
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-medium);
+
+  background: var(--color-bg-deep);
+  text-align: center;
+}
+
+.analysis-overview-value {
+  color: var(--color-gold);
+  font-family: var(--font-heading);
+  font-size: clamp(19px, 3vw, 25px);
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.analysis-overview-label {
+  margin-top: 5px;
+
+  color: var(--color-text-muted);
+  font-family: var(--font-heading);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-align: center;
+}
+
+/* ========================================
+   FINAL PERFORMANCE
+======================================== */
+
+/* 表格滚动容器 */
+.analysis-table-wrap {
+  overflow-x: auto;
+  width: 100%;
+  max-width: 100%;
+
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-medium);
+
+  background: var(--color-bg-deep);
+
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-border-light) transparent;
+}
+
+.analysis-table-wrap::-webkit-scrollbar {
+  height: 6px;
+}
+
+.analysis-table-wrap::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.analysis-table-wrap::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: var(--color-border-light);
+}
+
+/* 通用分析表格 */
+.analysis-table {
+  width: 100%;
+  border-collapse: collapse;
+
+  color: var(--color-text-secondary);
+  font-size: 11px;
+  text-align: center;
+}
+
+.analysis-table th,
+.analysis-table td {
+  padding: 11px 12px;
+  border-bottom: 1px solid var(--color-border);
+
+  white-space: nowrap;
+}
+
+.analysis-table th {
+  background: var(--color-panel-light);
+
+  color: var(--color-accent);
+  font-family: var(--font-heading);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+}
+
+.analysis-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.analysis-table tbody tr {
+  transition: background var(--transition-fast);
+}
+
+.analysis-table tbody tr:hover {
+  background: rgb(255 255 255 / 3%);
+}
+
+/* 角色名称 */
+.analysis-table td:first-child {
+  color: var(--color-text);
+  text-align: left;
+}
+
+/* 最终表现表格 */
+.performance-table {
+  min-width: 680px;
+}
+
+.performance-table td {
+  font-variant-numeric: tabular-nums;
+}
+
+/* 被排除角色 */
+.excluded-character-row {
+  opacity: 0.55;
+}
+
+.excluded-character-row td {
+  color: var(--color-text-muted);
+}
+
+/* ========================================
+   ELO PROGRESSION
+======================================== */
+
+.analysis-chart-controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.analysis-character-select {
+  min-width: 150px;
+  max-width: 100%;
+  min-height: 38px;
+  padding: 7px 30px 7px 12px;
+
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-small);
+
+  background: var(--color-bg-deep);
+  color: var(--color-text);
+
+  font: inherit;
+  font-size: 12px;
+
+  cursor: pointer;
+}
+
+.analysis-character-select:focus-visible {
+  outline: 2px solid var(--color-accent-light);
+  outline-offset: 3px;
+}
+
+.analysis-current-rating {
+  color: var(--color-gold);
+  font-family: var(--font-heading);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 图表容器 */
+.analysis-chart-wrap {
+  overflow: hidden;
+  width: 100%;
+
+  padding: 12px 8px;
+
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-medium);
+
+  background: var(--color-bg-deep);
+}
+
+.elo-chart {
+  display: block;
+  width: 100%;
+  height: auto;
+
+  overflow: visible;
+}
+
+/* 图表网格线 */
+.elo-grid-line {
+  stroke: var(--color-border);
+  stroke-width: 1;
+  opacity: 0.65;
+}
+
+/* 初始 Elo 基准线 */
+.elo-baseline {
+  stroke: var(--color-gold-dark);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 5;
+}
+
+/* 坐标轴 */
+.elo-axis-line {
+  stroke: var(--color-border-light);
+  stroke-width: 1;
+}
+
+/* 坐标轴文字 */
+.elo-axis-label {
+  fill: var(--color-text-muted);
+  font-family: var(--font-main);
+  font-size: 10px;
+}
+
+.elo-axis-title {
+  fill: var(--color-text-secondary);
+  font-family: var(--font-heading);
+  font-size: 10px;
+  letter-spacing: 0.05em;
+}
+
+/* Elo 折线 */
+.elo-data-line {
+  fill: none;
+  stroke: var(--color-accent-light);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* 数据点 */
+.elo-data-point {
+  fill: var(--color-gold);
+  stroke: var(--color-bg-deep);
+  stroke-width: 1.5;
+}
+
+/* ========================================
+   MATCH HISTORY
+======================================== */
+
+/* 历史筛选区域 */
+.analysis-history-controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.analysis-history-filter {
+  min-width: 130px;
+  min-height: 36px;
+  padding: 6px 28px 6px 10px;
+
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-small);
+
+  background: var(--color-bg-deep);
+  color: var(--color-text);
+
+  font: inherit;
+  font-size: 11px;
+
+  cursor: pointer;
+}
+
+.analysis-history-filter:focus-visible {
+  outline: 2px solid var(--color-accent-light);
+  outline-offset: 3px;
+}
+
+.analysis-history-count {
+  margin: 0;
+
+  color: var(--color-text-muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 逐轮历史表格 */
+.history-table {
+  min-width: 760px;
+}
+
+.history-table td {
+  font-variant-numeric: tabular-nums;
+}
+
+.history-table td:first-child {
+  color: var(--color-text-muted);
+  text-align: center;
+}
+
+/* 不同操作结果 */
+.history-result-A,
+.history-result-B {
+  color: var(--color-accent-light) !important;
+}
+
+.history-result-both {
+  color: var(--color-gold) !important;
+}
+
+.history-result-skip {
+  color: var(--color-text-muted) !important;
+}
+
+/* 空记录 */
+.analysis-empty-cell {
+  padding: 24px !important;
+
+  color: var(--color-text-muted) !important;
+  text-align: center !important;
+}
+
+/* ========================================
+   15. 分析报告升级样式
+======================================== */
+
+/* FINAL PERFORMANCE：排名列 */
+.performance-table {
+  min-width: 760px;
+}
+
+.performance-table .performance-rank {
+  color: var(--color-gold);
+  font-family: var(--font-heading);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.performance-table .performance-rank-unranked {
+  color: var(--color-text-muted);
+}
+
+/* 每五行切换一次背景色 */
+.performance-table tbody tr:nth-child(10n + 1),
+.performance-table tbody tr:nth-child(10n + 2),
+.performance-table tbody tr:nth-child(10n + 3),
+.performance-table tbody tr:nth-child(10n + 4),
+.performance-table tbody tr:nth-child(10n + 5) {
+  background: rgb(255 255 255 / 3%);
+}
+
+/* 保留悬停反馈 */
+.performance-table tbody tr:hover {
+  background: rgb(182 161 209 / 12%);
+}
+
+/* 被排除角色仍保持弱化 */
+.performance-table tbody tr.excluded-character-row {
+  opacity: 0.55;
+}
+
+/* ========================================
+   ELO PROGRESSION：对局标记
+======================================== */
+
+/* 特殊标记点 */
+.elo-opponent-marker {
+  fill: var(--color-gold);
+  stroke: var(--color-bg-deep);
+  stroke-width: 1.5;
+  cursor: help;
+}
+
+.elo-opponent-marker:hover,
+.elo-opponent-marker:focus {
+  fill: var(--color-accent-light);
+  stroke: var(--color-gold);
+  stroke-width: 2.5;
+  outline: none;
+}
+
+/* 图表中的对手姓名 */
+.elo-opponent-label {
+  fill: var(--color-gold);
+  font-family: var(--font-main);
+  font-size: 10px;
+  text-anchor: middle;
+  pointer-events: none;
+}
+
+/* ========================================
+   MATCH HISTORY：六列表格
+======================================== */
+
+.history-table {
+  min-width: 780px;
+}
+
+/* 对局双方 */
+.history-table td:nth-child(3) {
+  color: var(--color-text);
+  text-align: left;
+}
+
+/* Elo 变化绝对值 */
+.history-table td:nth-child(5) {
+  color: var(--color-gold);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+/* 结算 Elo */
+.history-table td:nth-child(6) {
+  font-variant-numeric: tabular-nums;
+}
+
+/* 当前图表选中角色参与的对局 */
+.history-table tbody tr.is-selected-character-match {
+  background: rgb(182 161 209 / 14%);
+  box-shadow: inset 3px 0 0 var(--color-accent);
+}
+
+.history-table tbody tr.is-selected-character-match:hover {
+  background: rgb(182 161 209 / 22%);
+}
+
+/* 操作结果颜色 */
+.history-result-A,
+.history-result-B {
+  color: var(--color-accent-light) !important;
+}
+
+.history-result-both {
+  color: var(--color-gold) !important;
+}
+
+.history-result-skip {
+  color: var(--color-text-muted) !important;
+}
+
+/* ========================================
+   移动端：隐藏完整分析报告
+======================================== */
+
+@media (max-width: 600px) {
+  .analysis-report {
+    display: none;
+  }
+}

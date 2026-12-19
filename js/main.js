@@ -419,7 +419,7 @@ function createChampionCard(character) {
 function createRankingCard(character) {
   const item = createElement("article", "ranking-item");
 
-  const { wrapper } = createRankingImage(character.image || `assets/characters/chara_${character.ID}.png`, character.Name, String(character.rank));
+  const { wrapper } = createRankingImage(character.image || `assets/characters/chara_${character.ID}.webp`, character.Name, String(character.rank));
 
   const name = createElement("span", "ranking-name", character.Firstname);
 

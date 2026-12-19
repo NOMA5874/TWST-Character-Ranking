@@ -1,4 +1,4 @@
-import { loadCharacters } from "./characters.js";
+import { loadCharacters, preloadCharacterImages } from "./characters.js";
 
 import { createGameState, generateNextMatch, submitChoice, getGameProgress, GAME_CONFIG } from "./game.js";
 
@@ -100,6 +100,11 @@ async function initialize() {
     renderHome(`角色资料加载失败：${error.message}`);
     return;
   }
+
+  // 静默预加载角色头像，不阻塞首页显示。
+  preloadCharacterImages(characterPool).then((result) => {
+    console.info(`角色头像预加载完成：${result.loaded} 张成功，${result.failed} 张失败`);
+  });
 
   try {
     lastResult = loadResult();
@@ -304,6 +309,7 @@ function createCharacterButton(character, choice) {
   image.src = character.image;
   image.alt = character.Name;
   image.loading = "eager";
+  image.decoding = "async";
 
   const name = createElement("span", "character-name", character.Firstname);
 
@@ -369,6 +375,7 @@ function createRankingImage(imageSrc, alt, badgeText, className = "") {
   image.src = imageSrc;
   image.alt = alt;
   image.loading = "eager";
+  image.decoding = "async";
 
   wrapper.append(badge, image);
 
@@ -384,7 +391,7 @@ function createChampionCard(character) {
 
   const isNarrowScreen = window.matchMedia("(max-width: 600px)").matches;
 
-  const imageSrc = isNarrowScreen ? `assets/champion/h_${character.ID}.png` : `assets/champion/v_${character.ID}.png`;
+  const imageSrc = isNarrowScreen ? `assets/champion/h_${character.ID}.webp` : `assets/champion/v_${character.ID}.webp`;
 
   const { wrapper, image } = createRankingImage(imageSrc, character.Name, "1", "champion-image-wrap");
 
@@ -395,7 +402,7 @@ function createChampionCard(character) {
 
     image.dataset.fallback = "true";
 
-    image.src = character.image || `assets/characters/chara_${character.ID}.png`;
+    image.src = character.image || `assets/characters/chara_${character.ID}.webp`;
   });
 
   const name = createElement("p", "champion-name", character.Name);
